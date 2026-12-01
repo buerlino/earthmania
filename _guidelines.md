@@ -6,9 +6,10 @@ any page in `src/`. Binding policy: `EDITORIAL.md`. Rules for AI sessions: `CLAU
 
 ## What a page is
 
-Every page is a **node in a connected map** of how materials, processes and
-systems actually work. A reader should leave understanding the mechanics well
-enough to reason about them and act on them, in industry, policy or everyday life.
+Every page explains one topic (a material, a process, an impact or a system)
+and gives its statistics. A reader should leave understanding the mechanics
+and the numbers well enough to reason about them and act on them, in industry,
+policy or everyday life. Pages link to each other wherever topics meet.
 
 Write about:
 
@@ -16,6 +17,8 @@ Write about:
   that implies.
 - **Transformations and flows:** what it is made from, what it turns into, which
   processes move it between states, and where it goes.
+- **Numbers:** how much, where, since when, measured how. Each figure with its
+  year, region and definition; trends as charts redrawn from the data.
 - **Impacts and bottlenecks:** which systems it affects, and where the *real*
   technical or industrial limits sit. The kind of question to ask: what happens to
   a material's structure when it is reprocessed? What contaminates a recycling
@@ -32,7 +35,7 @@ Do not write:
 
 Free-form. Let the topic decide its own sections. As a loose guide, most pages move through:
 
-> physical reality → transformations & flows → impacts & bottlenecks → sources & attribution
+> physical reality → transformations & flows → numbers → impacts & bottlenecks → sources & attribution
 
 Only these parts are fixed:
 
@@ -56,7 +59,7 @@ The first line of every page, never shown on the site:
 A **stub** is a short definition with no numbers, verified like any page. It
 starts with: `> **Stub:** this page is a short definition; a full page is planned.`
 
-## Links are the backbone
+## Links
 
 - Link a related topic **at its first mention**, using a relative Markdown link:
   `[mechanical recycling](../processes/mechanical-recycling.md)`.
@@ -117,6 +120,16 @@ starts with: `> **Stub:** this page is a short definition; a full page is planne
 - One claim per sentence where possible, so each footnote has a clear target.
 - Define a technical term at its first use, or link to its page.
 - Images need alt text that says what the image shows.
+- **Our own charts** are static SVG drawn by a `lab/` notebook from ledger data
+  (`docs/data-analysis.md`), saved in `src/images/`, with a caption that
+  carries the chart's `series` claim footnote and says what is plotted, the
+  region and the years:
+
+  ```markdown
+  ![Stacked area chart of plastic waste by disposal method, world, <years>](../images/<name>.svg)
+
+  *Plastic waste by disposal method, world, <years>.*[^c-<series-claim-id>]
+  ```
 - Our World in Data charts may be embedded, with attribution, where the chart's
   own page states a licence that allows it:
 
@@ -128,7 +141,9 @@ starts with: `> **Stub:** this page is a short definition; a full page is planne
 ## Sources and attribution block
 
 Each footnote marker used on a page needs its own definition, even when two
-claims come from the same source. The footnote marker sits directly after the
+claims come from the same source. For a dataset, give the dataset title,
+producer, release and the download date (and the archive link where there is
+one). The footnote marker sits directly after the
 word, with no space before it. Worked example: the `## Sources` block of
 `src/intro.md`, citing `data/sources/loc-lccn-2004000125-2016.toml`.
 
