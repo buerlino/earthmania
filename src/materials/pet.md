@@ -91,10 +91,6 @@ One or two plain sentences: what PET is and where people meet it.
   - What is and is not known about additives and residues in PET?
 -->
 
-## Sources
-
-<!-- Footnotes go here. Format: see _guidelines.md, "Sources and attribution block". -->
-
 ## Attribution
 
 <!-- Only if anything is copied or adapted (CC0, PD, CC BY, CC BY-SA only).
@@ -104,3 +100,7 @@ One or two plain sentences: what PET is and where people meet it.
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 *This page is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+## Sources
+
+<!-- Footnotes go here. Format: see _guidelines.md, "Sources and attribution block". -->

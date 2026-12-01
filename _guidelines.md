@@ -41,8 +41,10 @@ Only these parts are fixed:
 
 1. Line 1 is the status line (below). Then an `# H1` title and one or two plain
    sentences saying what the topic is.
-2. The page ends with `## Sources`, then `## Attribution` if anything was reused,
-   then the licence line.
+2. The page ends with `## Attribution` if anything was reused, then the
+   licence line, then `## Sources` as the **last** section. mdBook always
+   renders footnote definitions at the very end of the page, so any section
+   after `## Sources` would sit between the heading and its list.
 
 A page may be published section by section: leave unverified sections out.
 
@@ -150,14 +152,6 @@ word, with no space before it. Worked example: the `## Sources` block of
 Copy this to the bottom of each page:
 
 ```markdown
-## Sources
-
-[^c-<claim-id>]: <Author or Organisation> (<publication date>). *<Title>*. <Publisher>.
-    <URL> — archived <archive URL>, accessed <YYYY-MM-DD>. [via <aggregator URL>, if any]
-
-[^c-<claim-id>]: <Authors> (<year>). *<Title>*, <edition>. <Publisher>.
-    ISBN <isbn>, p. <page>. <!-- printed book without an open full text -->
-
 ## Attribution
 
 <!-- Only if text, images, figures or data were copied or adapted. Otherwise delete.
@@ -171,4 +165,12 @@ Copy this to the bottom of each page:
 
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 *This page is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+## Sources
+
+[^c-<claim-id>]: <Author or Organisation> (<publication date>). *<Title>*. <Publisher>.
+    <URL> — archived <archive URL>, accessed <YYYY-MM-DD>. [via <aggregator URL>, if any]
+
+[^c-<claim-id>]: <Authors> (<year>). *<Title>*, <edition>. <Publisher>.
+    ISBN <isbn>, p. <page>. <!-- printed book without an open full text -->
 ```
