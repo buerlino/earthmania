@@ -1,0 +1,17 @@
+[project]
+name = "earthmania-lab"
+version = "0.1.0"
+description = "Exploration notebooks for Earthmania. Leads only: numbers reach pages through the ledger in data/."
+requires-python = ">=3.12"
+dependencies = [
+    "altair>=6.3.0",
+    "marimo>=0.25.2",
+    "owid-catalog>=1.3.1",
+    "polars>=2.1.0",
+    "vl-convert-python>=1.9.0.post1",
+]
+
+[tool.uv]
+# Only versions released before this date. Move it forward on purpose,
+# keeping it at least two weeks behind today.
+exclude-newer = "2026-11-17T00:00:00Z"
