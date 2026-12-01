@@ -19,27 +19,39 @@ Only the owner marks an item done.
   against the real CSV).
 - **No CI checks yet**; only the deploy workflow exists.
 - **Drafts:** `src/materials/pet.md` is a skeleton of open research questions.
-- **PET dossier (Switzerland, 2024)** returned on 2026-11-27 (placed on market,
-  separately collected, recycling rate); not checked by the owner and not in
-  the repo. BAFU prints the 2024 PET rate as "> 84" in its table and "85" in its
-  note: two claims linked by `alternatives`; owner to ask BAFU which is meant.
+- **PET Switzerland dossier parked** (2026-12-01): too narrow for the PET page.
+  Its sources (BAFU, PET-Recycling Schweiz) stay a possible regional example.
 
 ## Next steps (in order; each is shown to the owner before the next)
 
-1. **First statistics section.** The owner picks a page and section (candidate:
-   PET in Switzerland, or global plastic waste by fate from the OECD's own
-   Global Plastics Outlook data; `plastic_fate.py` reads OWID's processed copy,
-   which is only a lead to it). The research agent returns proposed ledger entries; the
-   owner checks them into `data/`.
-2. **Notebook prints claims.** For a dataset source: the notebook records the
-   file's `sha256` and prints, for each claim it backs, the claim ID and value.
-   Code change with the three checks (`EDITORIAL.md`, Tooling and checks).
-3. **Footnote check in CI.** A script, with a test that fails first: every
+1. **Task 1: PET, a global overview** (`src/materials/pet.md`, owner, from
+   2026-12-01). One page on PET worldwide: what it is, how and where it is made,
+   where it goes after use, and where recycling hits its limits. Global by
+   default; regions only where they differ a lot. Published **section by
+   section**, one pull request each, in this order:
+   1. *What PET is:* chemistry, structure, properties (few numbers).
+   2. *How and where it is made:* feedstocks, process steps, global production
+      by region and by product (bottles, fibre, film).
+   3. *Where it goes:* global waste streams: collection, recycling (back into
+      bottles, into fibre), incineration, landfill, leakage.
+   4. *Bottlenecks:* degradation in reprocessing, contaminants, food-contact
+      approval, where chemical recycling stands.
+
+   Per section: research agent on that section's questions in the skeleton →
+   owner accepts claims into `data/` → owner writes → one fact-checker run →
+   verified → into `SUMMARY.md`. **Speed over completeness:** a handful of
+   sources per section, one strong global source rather than many, and "no
+   reliable global figure found" rather than a long hunt. Global PET figures
+   often come only from industry (tier C): use them, name the interest.
+   Starting sources: `docs/pet-sources.md`.
+2. **Footnote check in CI** (AI, alongside task 1; needed before the first
+   section's pull request). A script, with a test that fails first: every
    `[^c-…]` exists in the ledger and is not retired; CI fails on mdBook's unused
    footnote warning. Runs on pull requests.
-4. **Owner writes the section**, then one fact-checker run, owner verifies,
-   page goes into `SUMMARY.md`.
-5. **Further checks only as pages need them**, each with a failing test first:
+3. **Notebook prints claims**, only once a section uses a dataset source: the
+   notebook records the file's `sha256` and prints, for each claim it backs,
+   the claim ID and value. Code change with the three checks.
+4. **Further checks only as pages need them**, each with a failing test first:
    ledger schema and IDs, quote match, notebook values vs. ledger, house number
    style, internal links and planned markers, freshness.
 

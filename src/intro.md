@@ -1,4 +1,4 @@
-<!-- status: verified · verified: 2026-11-27 by buerlino (PR #2) -->
+<!-- status: verified · verified: 2026-12-01 by buerlino (PR #3) -->
 
 <p align="center"><img src="images/logo.svg" alt="Earthmania logo: a globe with the letters EM" width="160"></p>
 
