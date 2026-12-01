@@ -23,14 +23,6 @@ Good luck and strength to build a better future for Earth and all inhabitants. T
 
 Buerlino
 
-## Sources
-
-[^c-loc-lccn-2004000125-2016--title-statement]: Library of Congress (2016-10-27). *The limits to growth : the 30-year update* (Meadows, D., Randers, J., Meadows, D., Chelsea Green, 2004), catalogue record LCCN 2004000125.
-    https://lccn.loc.gov/2004000125/marcxml — archived https://web.archive.org/web/20161230191052/https://lccn.loc.gov/2004000125/marcxml, accessed 2026-11-27.
-
-[^c-loc-lccn-2004000125-2016--world3-chapter]: Library of Congress (2016-10-27). *The limits to growth : the 30-year update* (Meadows, D., Randers, J., Meadows, D., Chelsea Green, 2004), catalogue record LCCN 2004000125, contents note.
-    https://lccn.loc.gov/2004000125/marcxml — archived https://web.archive.org/web/20161230191052/https://lccn.loc.gov/2004000125/marcxml, accessed 2026-11-27.
-
 ---
 
 ## License
@@ -58,3 +50,11 @@ Some things are not covered by CC BY-SA 4.0:
 Full terms: [LICENSE](https://github.com/buerlino/earthmania/blob/main/LICENSE).
 
 © Buerlino and Earthmania contributors.
+
+## Sources
+
+[^c-loc-lccn-2004000125-2016--title-statement]: Library of Congress (2016-10-27). *The limits to growth : the 30-year update* (Meadows, D., Randers, J., Meadows, D., Chelsea Green, 2004), catalogue record LCCN 2004000125.
+    https://lccn.loc.gov/2004000125/marcxml — archived https://web.archive.org/web/20161230191052/https://lccn.loc.gov/2004000125/marcxml, accessed 2026-11-27.
+
+[^c-loc-lccn-2004000125-2016--world3-chapter]: Library of Congress (2016-10-27). *The limits to growth : the 30-year update* (Meadows, D., Randers, J., Meadows, D., Chelsea Green, 2004), catalogue record LCCN 2004000125, contents note.
+    https://lccn.loc.gov/2004000125/marcxml — archived https://web.archive.org/web/20161230191052/https://lccn.loc.gov/2004000125/marcxml, accessed 2026-11-27.
