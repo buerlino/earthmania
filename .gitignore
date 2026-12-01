@@ -35,3 +35,9 @@ Desktop.ini
 
 # Logo design source (kept local)
 /logo/*.afdesign
+
+# Lab (lab/): venv and downloads are local; notebooks, pyproject.toml and uv.lock are committed
+/lab/.venv/
+/lab/raw/
+/lab/out/
+/lab/__marimo__/

@@ -33,7 +33,7 @@ is credited on the page where it appears.
 
 All repository configuration, Rust code, scripts, and workflows (including but
 not limited to `book.toml`, `Cargo.toml`, `crates/`, `.github/`, `.gitignore`,
-`scripts/`, and any build or helper scripts) are licensed under the MIT License:
+`scripts/`, `lab/`, and any build or helper scripts) are licensed under the MIT License:
 
   MIT License
 

@@ -2,6 +2,13 @@
 <!-- status: draft -->
 # Model schema (v0.1 draft)
 
+> **Parked on 2026-12-01** when Earthmania's scope was narrowed to information
+> and statistics (`EDITORIAL.md`, decision log). Kept for reference; nothing in
+> force depends on it. It still refers to ledger fields (`printed`,
+> `decimal_mark`, `group_mark`) that schema 0.2 dropped. Taking it up again is
+> a new decision. The model rules decided on 2026-11-27 (model year, status
+> line, rounding, undated claims) are in `git show b9c50c1:EDITORIAL.md`.
+
 Draft specification for declarative mass-flow models under `models/` and the
 standalone chemical atom-balance registry `models/reactions.toml`.
 
@@ -10,8 +17,8 @@ implementation (`crates/earthmania-core` and `crates/earthmania-cli`) begins onl
 backlog steps 1–3 complete (owner-verified claims for the first flows, plus
 the ledger checks).
 
-Provenance ledger specification: [`docs/sources-and-claims.md`](./sources-and-claims.md).
-Binding editorial policy: [`EDITORIAL.md`](../EDITORIAL.md).
+Provenance ledger specification: [`docs/sources-and-claims.md`](../sources-and-claims.md).
+Binding editorial policy: [`EDITORIAL.md`](../../EDITORIAL.md).
 
 ---
 
