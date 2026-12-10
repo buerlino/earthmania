@@ -35,10 +35,17 @@ jobs:
             | tar -xz -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Script tests
-        run: |
-          python3 -B -m unittest scripts/test_source_text.py
-          python3 -B -m unittest scripts/test_footnote_check.py
+      # scripts/source-text extracts PDF text with pdftotext (poppler-utils).
+      - name: Install pdftotext
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      - name: Tests for source-text
+        if: ${{ !cancelled() }}
+        run: python3 -B -m unittest scripts/test_source_text.py
+
+      - name: Tests for footnote-check
+        if: ${{ !cancelled() }}
+        run: python3 -B -m unittest scripts/test_footnote_check.py
 
       # Builds every page, drafts included, into a throwaway book and reads
       # the HTML, so footnotes are checked exactly as mdBook renders them.
