@@ -95,6 +95,8 @@ propose work on them unless the owner takes them up again.
 mdbook build              # → book/ ; must be clean
 mdbook serve --open       # local preview; stop it when done
 python3 -B -m unittest scripts/test_source_text.py   # tests for scripts/source-text
+python3 -B -m unittest scripts/test_footnote_check.py  # tests for scripts/footnote-check
+scripts/footnote-check                               # page footnotes vs. the ledger (runs in CI)
 scripts/source-text <wayback-url>                    # exact text of an archived source
 
 cd lab && uv sync                                    # notebook environment
@@ -109,7 +111,7 @@ uv run --frozen python notebooks/<name>.py           # run it as a script (smoke
 | `src/` | The book: `SUMMARY.md`, `intro.md`, `materials/`, `processes/`, `impacts/`, `systems/`, `images/` |
 | `data/sources/` | The ledger: one TOML file per source |
 | `lab/` | uv project with marimo notebooks; `raw/` and `out/` are gitignored |
-| `scripts/` | `source-text` and its tests |
+| `scripts/` | `source-text`, `footnote-check` and their tests |
 | `docs/` | Ledger spec, lab notes, backlog, oddities; `parked/` holds the model design |
 | `.claude/agents/` | Research and fact-check agent prompts |
 | `theme/`, `logo/` | Favicon and logo (all rights reserved, see `LICENSE`) |
