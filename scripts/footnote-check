@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Check the footnotes on every page in src/ against the ledger in data/sources/.
+
+Usage:
+  scripts/footnote-check [--root <repo-root>]
+
+Reports, as `<file>:<line>: <problem>` (`<file>: <problem>` when the line
+cannot be found):
+  - a footnote whose label is not `c-` + a ledger claim ID (`_guidelines.md`:
+    footnote keys are claim IDs prefixed `c-`; IDs match by exact text);
+  - a footnote whose claim is retired;
+  - a footnote reference with no definition (mdBook shows it as plain text);
+  - a footnote definition never referenced;
+  - a SUMMARY.md entry that is not a `.md` page under src/ (it would be
+    published without being checked);
+  - any other warning mdBook prints for a page.
+
+How: the pages are not parsed here. Every page under src/ except SUMMARY.md,
+drafts included, is built with mdBook into a throwaway book, and the HTML is
+read: every `href="#footnote-…"` and `id="footnote-…"` in the raw HTML of
+<main> is a real footnote (read with a regex, so no raw-text element such as
+<style> can hide one), and any `[^` left in the text outside code and HTML
+comments is a footnote mdBook could not resolve. So the check sees footnotes exactly as the site renders
+them. mdBook must be on PATH (or named by $MDBOOK).
+
+Exit codes:
+  0  no problems
+  1  problems found (listed on stdout)
+  2  usage error: no src/ folder, no mdBook, mdBook failed, unreadable or
+     duplicate ledger entries
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import traceback
+import urllib.parse
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
+
+CLAIM_PREFIX = "c-"
+MINIMAL_BOOK_TOML = '[book]\ntitle = "footnote-check"\nsrc = "src"\n'
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+UNUSED_RE = re.compile(r"footnote `(.*)` in `(.*)` is defined but not referenced")
+LITERAL_RE = re.compile(r"\[\^([^\]\n]*)\]?")
+WARNING_RE = re.compile(r"\b(WARN|ERROR)\b")
+FOOTNOTE_ATTR_RE = re.compile(r'(?:href="#|id=")footnote-([^"]*)"')
+SUMMARY_LINK_RE = re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]*)")
+BLOCK_TAGS = {"p", "li", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "br", "div", "blockquote", "tr"}
+
+
+class UsageError(Exception):
+    pass
+
+
+@dataclass
+class Claim:
+    retired: bool
+    file: Path
+
+
+def load_ledger(sources: Path) -> dict[str, Claim]:
+    claims: dict[str, Claim] = {}
+    if not sources.is_dir():
+        return claims
+    for path in sorted(sources.rglob("*.toml")):
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
+            raise UsageError(f"{path}: cannot read ledger file: {err}") from err
+        table = data.get("claims", {})
+        if not isinstance(table, dict):
+            raise UsageError(f"{path}: 'claims' is not a table")
+        for claim_id, fields in table.items():
+            if claim_id in claims:
+                raise UsageError(
+                    f"claim {claim_id} is in both {claims[claim_id].file} and {path}"
+                )
+            if not isinstance(fields, dict):
+                raise UsageError(f"{path}: claim {claim_id} is not a table")
+            retired = "retired" in fields
+            claims[claim_id] = Claim(retired=retired, file=path)
+    return claims
+
+
+class FootnoteHTML(HTMLParser):
+    """Collect the visible text of a page's <main>.
+
+    Comments are dropped by the parser (handle_comment is not overridden);
+    text inside code and pre is skipped. Script and style text is kept on
+    purpose: pages have none, and inside <math> a browser may show it.
+    """
+
+    SKIP = {"code", "pre"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_main = 0
+        self.skip = 0
+        self.text: list[str] = []  # visible text outside code
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "main":
+            self.in_main += 1
+        if not self.in_main:
+            return
+        if tag in self.SKIP:
+            self.skip += 1
+        if tag in BLOCK_TAGS:
+            self.text.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag == "main":
+            self.in_main = max(0, self.in_main - 1)
+        if not self.in_main:
+            return
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        if tag in BLOCK_TAGS:
+            self.text.append("\n")
+
+    def handle_data(self, data):
+        if self.in_main and not self.skip:
+            self.text.append(data)
+
+
+def where(rel: str, source: str, needle: str) -> str:
+    """`rel:<line>` for the first line containing needle, else just `rel`."""
+    for number, line in enumerate(source.splitlines(), 1):
+        if needle in line:
+            return f"{rel}:{number}"
+    return rel
+
+
+def label_problems(label: str, at: str, claims: dict[str, Claim]) -> list[str]:
+    if not label.startswith(CLAIM_PREFIX):
+        return [f"{at}: footnote [^{label}] is not a claim footnote (keys are c-<claim-id>)"]
+    claim_id = label[len(CLAIM_PREFIX):]
+    claim = claims.get(claim_id)
+    if claim is None:
+        return [f"{at}: claim {claim_id} is not in the ledger"]
+    if claim.retired:
+        return [f"{at}: claim {claim_id} is retired and may not be cited"]
+    return []
+
+
+def build(root: Path, src: Path, pages: list[Path], work: Path) -> str:
+    """Build every page into a throwaway book under `work`; return mdBook's log."""
+    mdbook = os.environ.get("MDBOOK") or shutil.which("mdbook")
+    if not mdbook:
+        raise UsageError("mdbook not found (put it on PATH or set $MDBOOK)")
+    book_toml = root / "book.toml"
+    (work / "book.toml").write_text(
+        book_toml.read_text(encoding="utf-8") if book_toml.is_file() else MINIMAL_BOOK_TOML,
+        encoding="utf-8",
+    )
+    if (root / "theme").is_dir():
+        shutil.copytree(root / "theme", work / "theme")
+    shutil.copytree(src, work / "src")
+    summary = ["# Summary", ""]
+    for number, page in enumerate(pages, 1):
+        # Inside <…> mdBook reads the path literally once \ < > are escaped;
+        # the link text is fixed so a `]` in a name can't break the entry.
+        target = re.sub(r"([\\<>])", r"\\\1", page.relative_to(src).as_posix())
+        summary.append(f"- [page {number}](<{target}>)")
+    (work / "src" / "SUMMARY.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    try:
+        result = subprocess.run(
+            [mdbook, "build", str(work), "--dest-dir", str(work / "out")],
+            capture_output=True,
+            text=True,
+            # Smart punctuation would turn `--` in a plain-text `[^…]` into a
+            # dash, so the label could no longer be found in the source or the
+            # ledger. It changes only how text is rendered, not which
+            # footnotes resolve.
+            env={**os.environ, "NO_COLOR": "1", "MDBOOK_OUTPUT__HTML__SMART_PUNCTUATION": "false",
+                 # A page mdBook cannot find must be an error, not a new empty file.
+                 "MDBOOK_BUILD__CREATE_MISSING": "false"},
+        )
+    except OSError as err:
+        raise UsageError(f"cannot run mdbook ({mdbook}): {err}") from err
+    log = ANSI_RE.sub("", result.stdout + result.stderr)
+    if result.returncode != 0:
+        raise UsageError(f"mdbook build failed:\n{log}")
+    return log
+
+
+def html_path(out: Path, rel_src: str) -> Path:
+    """Where mdBook writes a page: README.md becomes index.html."""
+    path = Path(rel_src)
+    if path.stem.lower() == "readme":
+        path = path.with_name("index.md")
+    return out / path.with_suffix(".html")
+
+
+def summary_problems(root: Path, src: Path) -> list[str]:
+    """SUMMARY.md entries that are not `.md` pages under src/."""
+    summary = src / "SUMMARY.md"
+    if not summary.is_file():
+        return []
+    problems = []
+    for number, line in enumerate(summary.read_text(encoding="utf-8").splitlines(), 1):
+        for match in SUMMARY_LINK_RE.finditer(line):
+            target = match.group(1).strip("<>")
+            path = urllib.parse.unquote(target.split("#", 1)[0])
+            if not path:
+                continue  # a draft chapter, `[Title]()`
+            resolved = (src / path).resolve()
+            if resolved.suffix != ".md" or not resolved.is_relative_to(src.resolve()):
+                problems.append(
+                    f"{summary.relative_to(root).as_posix()}:{number}: lists {target}, "
+                    "which is not a .md page under src/ and would not be checked"
+                )
+    return problems
+
+
+def check(root: Path, claims: dict[str, Claim], src: Path, pages: list[Path], work: Path) -> list[str]:
+    log = build(root, src, pages, work)
+    problems: list[str] = summary_problems(root, src)
+    sources = {page.relative_to(src).as_posix(): page.read_text(encoding="utf-8") for page in pages}
+
+    for rel_src, source in sources.items():
+        rel = (src / rel_src).relative_to(root).as_posix()
+        page_html = html_path(work / "out", rel_src)
+        if not page_html.is_file():
+            raise UsageError(f"mdbook wrote no HTML for {rel} (expected {page_html.relative_to(work / 'out')})")
+        text = page_html.read_text(encoding="utf-8")
+        start, end = text.find("<main>"), text.rfind("</main>")
+        if start == -1 or end < start:
+            raise UsageError(f"no <main> element in the HTML for {rel}")
+        main_html = text[start:end + len("</main>")]
+        labels = (html.unescape(m.group(1)) for m in FOOTNOTE_ATTR_RE.finditer(main_html))
+        for label in dict.fromkeys(labels):
+            problems += label_problems(label, where(rel, source, f"[^{label}]"), claims)
+        parser = FootnoteHTML()
+        parser.feed(main_html)
+        parser.close()
+        for match in LITERAL_RE.finditer("".join(parser.text)):
+            label = match.group(1)
+            at = where(rel, source, match.group(0))
+            problems.append(f"{at}: footnote [^{label}] has no definition on this page (shown as plain text)")
+            problems += label_problems(label, at, claims)
+
+    for line in log.splitlines():
+        if not WARNING_RE.search(line):
+            continue
+        unused = UNUSED_RE.search(line)
+        if unused and unused.group(2) in sources:
+            label, rel_src = unused.groups()
+            rel = (src / rel_src).relative_to(root).as_posix()
+            at = where(rel, sources[rel_src], f"[^{label}]:")
+            problems.append(f"{at}: footnote [^{label}] is defined but never referenced")
+            problems += label_problems(label, at, claims)
+        else:
+            problems.append(f"mdbook: {line.strip()}")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="repository root (default: the one this script is in)",
+    )
+    args = parser.parse_args(argv)
+    root: Path = args.root.resolve()
+    src = root / "src"
+    try:
+        if not src.is_dir():
+            raise UsageError(f"{src}: no such folder")
+        pages = sorted(p for p in src.rglob("*.md") if p != src / "SUMMARY.md")
+        # mdBook turns %20 in a SUMMARY link into a space, so a page whose name
+        # contains `%` can't be built reliably: report it instead of checking it.
+        unlistable = [p for p in pages if "%" in p.relative_to(src).as_posix()]
+        pages = [p for p in pages if p not in unlistable]
+        claims = load_ledger(root / "data" / "sources")
+        with tempfile.TemporaryDirectory(prefix="footnote-check-") as tmp:
+            problems = [
+                f"{p.relative_to(root).as_posix()}: page name contains %, which mdBook "
+                "cannot list reliably; rename the page"
+                for p in unlistable
+            ] + check(root, claims, src, pages, Path(tmp))
+    except UsageError as err:
+        print(f"footnote-check: {err}", file=sys.stderr)
+        return 2
+    except Exception:  # exit 1 must mean "problems found", never a crash
+        traceback.print_exc()
+        print("footnote-check: internal error (see above)", file=sys.stderr)
+        return 2
+
+    for problem in problems:
+        print(problem)
+    if problems:
+        print(f"footnote-check: {len(problems)} problem(s) in {len(pages)} page(s)", file=sys.stderr)
+        return 1
+    print(f"footnote-check: {len(pages)} page(s), {len(claims)} claim(s) in the ledger, no problems", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
